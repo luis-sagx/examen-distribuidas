@@ -1,14 +1,17 @@
 _format_version: "3.0"
 
 services:
-  - name: users-service
-    url: http://users:8000
+  - name: users-health-service
+    url: http://users:8000/health
     routes:
       - name: users-health-route
         paths:
           - /users/health
         strip_path: true
 
+  - name: users-service
+    url: http://users:8000
+    routes:
       - name: users-route
         paths:
           - /users
@@ -28,6 +31,14 @@ services:
       - name: zones-route
         paths:
           - /zones
+        strip_path: true
+
+  - name: vehiculos-propietarios-service
+    url: http://vehiculos-propietarios:3003
+    routes:
+      - name: vehiculos-propietarios-route
+        paths:
+          - /vehiculos-propietarios
         strip_path: true
 
   - name: swagger-ui-service

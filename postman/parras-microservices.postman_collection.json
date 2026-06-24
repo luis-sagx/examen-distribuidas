@@ -1,0 +1,396 @@
+{
+  "info": {
+    "name": "Parras Car Microservices",
+    "description": "Colección para probar los microservicios users, vehicles y vehiculos-propietarios a través del API Gateway (Kong). Sigue el flujo: 1) crear rol y persona (users), 2) registrar vehículos (vehicles), 3) asignar vehículos a un propietario y consultar flota/auditoría (vehiculos-propietarios).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:9000" },
+    { "key": "role_id", "value": "" },
+    { "key": "person_id", "value": "" },
+    { "key": "user_id", "value": "" },
+    { "key": "vehicle_car_id", "value": "" },
+    { "key": "vehicle_moto_id", "value": "" },
+    { "key": "vehicle_truck_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Users Service",
+      "item": [
+        {
+          "name": "Create Role",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ADMIN\",\n  \"description\": \"Administrator role\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/roles", "host": ["{{base_url}}"], "path": ["users", "roles"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('role_id', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Roles",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/users/roles", "host": ["{{base_url}}"], "path": ["users", "roles"] }
+          }
+        },
+        {
+          "name": "Get Role by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/users/roles/{{role_id}}", "host": ["{{base_url}}"], "path": ["users", "roles", "{{role_id}}"] }
+          }
+        },
+        {
+          "name": "Update Role",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SUPERVISOR\",\n  \"description\": \"Supervisor role\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/roles/{{role_id}}", "host": ["{{base_url}}"], "path": ["users", "roles", "{{role_id}}"] }
+          }
+        },
+        {
+          "name": "Create Person (+ User)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cedula\": \"1234567890\",\n  \"first_name\": \"Juan\",\n  \"middle_name\": \"Carlos\",\n  \"last_name\": \"Paredes\",\n  \"email\": \"juan.paredes@test.com\",\n  \"phone\": \"0991234567\",\n  \"address\": \"Av. Amazonas 123, Quito\",\n  \"nationality\": \"Ecuatoriana\",\n  \"password\": \"secret123\",\n  \"role_ids\": [\"{{role_id}}\"]\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/persons", "host": ["{{base_url}}"], "path": ["users", "persons"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('person_id', json.id_person || json.id);",
+                  "  pm.collectionVariables.set('user_id', json.id_person || json.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Persons",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/users/persons?skip=0&limit=100",
+              "host": ["{{base_url}}"],
+              "path": ["users", "persons"],
+              "query": [
+                { "key": "skip", "value": "0" },
+                { "key": "limit", "value": "100" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Person by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/users/persons/{{person_id}}", "host": ["{{base_url}}"], "path": ["users", "persons", "{{person_id}}"] }
+          }
+        },
+        {
+          "name": "Update Person",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Juan\",\n  \"middle_name\": \"Carlos\",\n  \"last_name\": \"Paredes Mora\",\n  \"email\": \"nuevo@test.com\",\n  \"phone\": \"0999999999\",\n  \"address\": \"Calle nueva 456\",\n  \"nationality\": \"Ecuatoriana\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/persons/{{person_id}}", "host": ["{{base_url}}"], "path": ["users", "persons", "{{person_id}}"] }
+          }
+        },
+        {
+          "name": "Deactivate Person",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{base_url}}/users/persons/{{person_id}}/deactivate", "host": ["{{base_url}}"], "path": ["users", "persons", "{{person_id}}", "deactivate"] }
+          }
+        },
+        {
+          "name": "Activate Person",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{base_url}}/users/persons/{{person_id}}/activate", "host": ["{{base_url}}"], "path": ["users", "persons", "{{person_id}}", "activate"] }
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/users/users", "host": ["{{base_url}}"], "path": ["users", "users"] }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/users/users/{{user_id}}", "host": ["{{base_url}}"], "path": ["users", "users", "{{user_id}}"] }
+          }
+        },
+        {
+          "name": "Update Username",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nuevo_username\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/users/{{user_id}}", "host": ["{{base_url}}"], "path": ["users", "users", "{{user_id}}"] }
+          }
+        },
+        {
+          "name": "Assign Role to User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role_id\": \"{{role_id}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/users/{{user_id}}/roles", "host": ["{{base_url}}"], "path": ["users", "users", "{{user_id}}", "roles"] }
+          }
+        },
+        {
+          "name": "Remove Role from User",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/users/users/{{user_id}}/roles/{{role_id}}", "host": ["{{base_url}}"], "path": ["users", "users", "{{user_id}}", "roles", "{{role_id}}"] }
+          }
+        },
+        {
+          "name": "Deactivate User",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{base_url}}/users/users/{{user_id}}/deactivate", "host": ["{{base_url}}"], "path": ["users", "users", "{{user_id}}", "deactivate"] }
+          }
+        },
+        {
+          "name": "Activate User",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{base_url}}/users/users/{{user_id}}/activate", "host": ["{{base_url}}"], "path": ["users", "users", "{{user_id}}", "activate"] }
+          }
+        },
+        {
+          "name": "Delete Role",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/users/roles/{{role_id}}", "host": ["{{base_url}}"], "path": ["users", "roles", "{{role_id}}"] }
+          }
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/users/health", "host": ["{{base_url}}"], "path": ["users", "health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vehicles Service",
+      "item": [
+        {
+          "name": "Create Vehicle (Car)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"car\",\n  \"datos\": {\n    \"plate\": \"ABC-1234\",\n    \"brand\": \"Toyota\",\n    \"model\": \"Corolla\",\n    \"color\": \"Blanco\",\n    \"year\": 2022,\n    \"clasification\": \"GASOLINE\",\n    \"numberOfDoors\": 4,\n    \"trunkCapacity\": 470\n  }\n}"
+            },
+            "url": { "raw": "{{base_url}}/vehicles/vehicles", "host": ["{{base_url}}"], "path": ["vehicles", "vehicles"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('vehicle_car_id', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Vehicle (Motorcycle)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"motocicleta\",\n  \"datos\": {\n    \"plate\": \"AB-123C\",\n    \"brand\": \"Honda\",\n    \"model\": \"CBR600\",\n    \"color\": \"Rojo\",\n    \"year\": 2021,\n    \"clasification\": \"GASOLINE\",\n    \"typeOfMotorbike\": \"SPORT\"\n  }\n}"
+            },
+            "url": { "raw": "{{base_url}}/vehicles/vehicles", "host": ["{{base_url}}"], "path": ["vehicles", "vehicles"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('vehicle_moto_id', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Vehicle (Pickup Truck)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"pickupTruck\",\n  \"datos\": {\n    \"plate\": \"XYZ-9999\",\n    \"brand\": \"Ford\",\n    \"model\": \"F-150\",\n    \"color\": \"Negro\",\n    \"year\": 2023,\n    \"clasification\": \"DIESEL\",\n    \"payloadCapacity\": 1000,\n    \"cab\": \"Crew\"\n  }\n}"
+            },
+            "url": { "raw": "{{base_url}}/vehicles/vehicles", "host": ["{{base_url}}"], "path": ["vehicles", "vehicles"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('vehicle_truck_id', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Vehicles",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/vehicles/vehicles", "host": ["{{base_url}}"], "path": ["vehicles", "vehicles"] }
+          }
+        },
+        {
+          "name": "Get Vehicle by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/vehicles/vehicles/{{vehicle_car_id}}", "host": ["{{base_url}}"], "path": ["vehicles", "vehicles", "{{vehicle_car_id}}"] }
+          }
+        },
+        {
+          "name": "Update Vehicle (Partial)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"datos\": {\n    \"color\": \"Azul\",\n    \"year\": 2024\n  }\n}"
+            },
+            "url": { "raw": "{{base_url}}/vehicles/vehicles/{{vehicle_car_id}}", "host": ["{{base_url}}"], "path": ["vehicles", "vehicles", "{{vehicle_car_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Vehicle",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/vehicles/vehicles/{{vehicle_truck_id}}", "host": ["{{base_url}}"], "path": ["vehicles", "vehicles", "{{vehicle_truck_id}}"] }
+          }
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/vehicles/", "host": ["{{base_url}}"], "path": ["vehicles", ""] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vehiculos-Propietarios Service",
+      "item": [
+        {
+          "name": "Create/Reactivate Assignments",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"vehicleIds\": [\"{{vehicle_car_id}}\", \"{{vehicle_moto_id}}\"]\n}"
+            },
+            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments"] }
+          },
+          "description": "RF1: asocia uno o varios vehículos a un propietario. Si el vehículo ya tiene una fila INACTIVE para ese mismo usuario, la reactiva. Falla con 404 si el usuario o vehículo no existe, 409 si el vehículo está inactivo o ya asignado activamente a otro usuario."
+        },
+        {
+          "name": "Get Fleet by Owner (RF3)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/owner/{{user_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "owner", "{{user_id}}"] }
+          },
+          "description": "Devuelve las asignaciones ACTIVE del propietario, agregando tipo y clasificación desde el servicio vehicles."
+        },
+        {
+          "name": "Update Assignment Notes",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Vehículo asignado temporalmente para reparto\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_car_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_car_id}}"] }
+          },
+          "description": "404 si no existe la asignación, 409 si está INACTIVE."
+        },
+        {
+          "name": "Get Assignment Audit Log",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_car_id}}/audit", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_car_id}}", "audit"] }
+          },
+          "description": "Historial de AssignmentAuditLog (CREACION/MODIFICACION/ELIMINACION) ordenado por timestamp descendente."
+        },
+        {
+          "name": "Delete Assignment (Soft Delete)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_moto_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_moto_id}}"] }
+          },
+          "description": "Marca status = INACTIVE. 404 si no existe, 409 si ya está INACTIVE."
+        }
+      ]
+    }
+  ]
+}

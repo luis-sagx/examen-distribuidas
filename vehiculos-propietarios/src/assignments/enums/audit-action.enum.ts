@@ -1,0 +1,5 @@
+export enum AuditAction {
+  CREACION = 'CREACION',
+  MODIFICACION = 'MODIFICACION',
+  ELIMINACION = 'ELIMINACION',
+}

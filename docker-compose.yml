@@ -59,6 +59,26 @@ services:
     networks:
       - parras_network
 
+  vehiculos-propietarios-db:
+    image: postgres:16-alpine
+    container_name: parras-vehiculos-propietarios-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vehiculos_propietarios_db
+    ports:
+      - '5435:5432'
+    volumes:
+      - vehiculos_propietarios_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d vehiculos_propietarios_db']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - parras_network
+
   # ─── Microservices ────────────────────────────────────────────
 
   users:
@@ -121,6 +141,33 @@ services:
     networks:
       - parras_network
 
+  vehiculos-propietarios:
+    build:
+      context: ./vehiculos-propietarios
+      dockerfile: Dockerfile
+    container_name: parras-vehiculos-propietarios
+    restart: unless-stopped
+    environment:
+      DB_HOST: vehiculos-propietarios-db
+      DB_PORT: 5432
+      DB_USUARIO: postgres
+      DB_CONTRASENA: postgres
+      DB_NOMBRE: vehiculos_propietarios_db
+      PORT: 3003
+      USERS_SERVICE_URL: http://users:8000
+      VEHICLES_SERVICE_URL: http://vehicles:3000
+    ports:
+      - '3003:3003'
+    depends_on:
+      vehiculos-propietarios-db:
+        condition: service_healthy
+      users:
+        condition: service_started
+      vehicles:
+        condition: service_started
+    networks:
+      - parras_network
+
   # ─── API Gateway ──────────────────────────────────────────────
 
   kong:
@@ -144,6 +191,7 @@ services:
       - users
       - vehicles
       - zones
+      - vehiculos-propietarios
     networks:
       - parras_network
 
@@ -154,7 +202,7 @@ services:
     environment:
       BASE_URL: /docs
       URLS: >-
-        [{"url":"/users/openapi.json","name":"Users"},{"url":"/vehicles/api-json","name":"Vehicles"},{"url":"/zones/v3/api-docs","name":"Zones"}]
+        [{"url":"/users/openapi.json","name":"Users"},{"url":"/vehicles/api-json","name":"Vehicles"},{"url":"/zones/v3/api-docs","name":"Zones"},{"url":"/vehiculos-propietarios/api-json","name":"Vehiculos Propietarios"}]
     depends_on:
       - kong
     networks:
@@ -164,6 +212,7 @@ volumes:
   users_db_data:
   vehicles_db_data:
   zones_db_data:
+  vehiculos_propietarios_db_data:
 
 networks:
   parras_network:
