@@ -76,4 +76,24 @@ describe('AuditListener', () => {
       }),
     );
   });
+
+  it('does not propagate errors when repository.save throws', async () => {
+    jest.spyOn(repository, 'save').mockRejectedValue(new Error('DB unavailable'));
+
+    await expect(
+      listener.handleCreated(
+        new AssignmentCreatedEvent('user-1', 'vehicle-1', { status: 'ACTIVE' }),
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it('does not propagate when repository.save rejects with a non-Error value', async () => {
+    jest.spyOn(repository, 'save').mockRejectedValue('plain string rejection');
+
+    await expect(
+      listener.handleCreated(
+        new AssignmentCreatedEvent('user-1', 'vehicle-1', { status: 'ACTIVE' }),
+      ),
+    ).resolves.toBeUndefined();
+  });
 });

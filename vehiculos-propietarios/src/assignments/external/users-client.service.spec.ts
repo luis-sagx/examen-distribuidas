@@ -47,4 +47,25 @@ describe('UsersClientService', () => {
       ServiceUnavailableException,
     );
   });
+
+  it('throws ServiceUnavailableException when service responds with a non-404 error', async () => {
+    fetchSpy.mockResolvedValue({ ok: false, status: 500 } as Response);
+    await expect(service.findUserById('user-1')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+  });
+
+  it('uses the fallback URL when USERS_SERVICE_URL is not configured', async () => {
+    const configService = {
+      get: jest.fn().mockReturnValue(undefined),
+    } as unknown as ConfigService;
+    const fallbackService = new UsersClientService(configService);
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id_person: 'user-1', username: 'jdoe', active: true }),
+    } as Response);
+
+    await expect(fallbackService.findUserById('user-1')).resolves.toBeDefined();
+  });
 });

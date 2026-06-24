@@ -4,15 +4,15 @@ services:
     container_name: parras-users-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: auth_db
+      POSTGRES_USER: ${USERS_DB_USER}
+      POSTGRES_PASSWORD: ${USERS_DB_PASSWORD}
+      POSTGRES_DB: ${USERS_DB_NAME}
     ports:
-      - '5433:5432'
+      - '${USERS_DB_PORT}:5432'
     volumes:
       - users_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d auth_db']
+      test: ["CMD-SHELL", "pg_isready -U ${USERS_DB_USER} -d ${USERS_DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -24,15 +24,15 @@ services:
     container_name: parras-vehicles-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: vehicles_db
+      POSTGRES_USER: ${VEHICLES_DB_USER}
+      POSTGRES_PASSWORD: ${VEHICLES_DB_PASSWORD}
+      POSTGRES_DB: ${VEHICLES_DB_NAME}
     ports:
-      - '5434:5432'
+      - '${VEHICLES_DB_PORT}:5432'
     volumes:
       - vehicles_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d vehicles_db']
+      test: ["CMD-SHELL", "pg_isready -U ${VEHICLES_DB_USER} -d ${VEHICLES_DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -44,15 +44,15 @@ services:
     container_name: parras-zones-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: zonas_db
+      POSTGRES_USER: ${ZONES_DB_USER}
+      POSTGRES_PASSWORD: ${ZONES_DB_PASSWORD}
+      POSTGRES_DB: ${ZONES_DB_NAME}
     ports:
-      - '5432:5432'
+      - '${ZONES_DB_PORT}:5432'
     volumes:
       - zones_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d zonas_db']
+      test: ["CMD-SHELL", "pg_isready -U ${ZONES_DB_USER} -d ${ZONES_DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -64,22 +64,20 @@ services:
     container_name: parras-vehiculos-propietarios-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: vehiculos_propietarios_db
+      POSTGRES_USER: ${OWNERS_DB_USER}
+      POSTGRES_PASSWORD: ${OWNERS_DB_PASSWORD}
+      POSTGRES_DB: ${OWNERS_DB_NAME}
     ports:
-      - '5435:5432'
+      - '${OWNERS_DB_PORT}:5432'
     volumes:
       - vehiculos_propietarios_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d vehiculos_propietarios_db']
+      test: ["CMD-SHELL", "pg_isready -U ${OWNERS_DB_USER} -d ${OWNERS_DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - parras_network
-
-  # ─── Microservices ────────────────────────────────────────────
 
   users:
     build:
@@ -88,9 +86,9 @@ services:
     container_name: parras-users
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@users-db:5432/auth_db
+      DATABASE_URL: ${USERS_DATABASE_URL}
     ports:
-      - '8000:8000'
+      - '${USERS_SERVICE_PORT}:8000'
     depends_on:
       users-db:
         condition: service_healthy
@@ -106,14 +104,14 @@ services:
     container_name: parras-vehicles
     restart: unless-stopped
     environment:
-      DB_HOST: vehicles-db
-      DB_PORT: 5432
-      DB_USUARIO: postgres
-      DB_CONTRASENA: postgres
-      DB_NOMBRE: vehicles_db
-      PORT: 3000
+      DB_HOST: ${VEHICLES_SERVICE_DB_HOST}
+      DB_PORT: ${VEHICLES_SERVICE_DB_PORT}
+      DB_USUARIO: ${VEHICLES_SERVICE_DB_USER}
+      DB_CONTRASENA: ${VEHICLES_SERVICE_DB_PASSWORD}
+      DB_NOMBRE: ${VEHICLES_SERVICE_DB_NAME}
+      PORT: ${VEHICLES_SERVICE_PORT}
     ports:
-      - '3000:3000'
+      - '${VEHICLES_SERVICE_PORT}:3000'
     depends_on:
       vehicles-db:
         condition: service_healthy
@@ -127,14 +125,14 @@ services:
     container_name: parras-zones
     restart: unless-stopped
     environment:
-      DB_HOST: zones-db
-      DB_PORT: 5432
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      DB_NAME: zonas_db
-      SERVER_PORT: 8080
+      DB_HOST: ${ZONES_SERVICE_DB_HOST}
+      DB_PORT: ${ZONES_SERVICE_DB_PORT}
+      DB_USER: ${ZONES_SERVICE_DB_USER}
+      DB_PASSWORD: ${ZONES_SERVICE_DB_PASSWORD}
+      DB_NAME: ${ZONES_SERVICE_DB_NAME}
+      SERVER_PORT: ${ZONES_SERVICE_PORT}
     ports:
-      - '8080:8080'
+      - '${ZONES_SERVICE_PORT}:8080'
     depends_on:
       zones-db:
         condition: service_healthy
@@ -148,16 +146,16 @@ services:
     container_name: parras-vehiculos-propietarios
     restart: unless-stopped
     environment:
-      DB_HOST: vehiculos-propietarios-db
-      DB_PORT: 5432
-      DB_USUARIO: postgres
-      DB_CONTRASENA: postgres
-      DB_NOMBRE: vehiculos_propietarios_db
-      PORT: 3003
-      USERS_SERVICE_URL: http://users:8000
-      VEHICLES_SERVICE_URL: http://vehicles:3000
+      DB_HOST: ${OWNERS_SERVICE_DB_HOST}
+      DB_PORT: ${OWNERS_SERVICE_DB_PORT}
+      DB_USUARIO: ${OWNERS_SERVICE_DB_USER}
+      DB_CONTRASENA: ${OWNERS_SERVICE_DB_PASSWORD}
+      DB_NOMBRE: ${OWNERS_SERVICE_DB_NAME}
+      PORT: ${OWNERS_SERVICE_PORT}
+      USERS_SERVICE_URL: ${USERS_SERVICE_URL}
+      VEHICLES_SERVICE_URL: ${VEHICLES_SERVICE_URL}
     ports:
-      - '3003:3003'
+      - '${OWNERS_SERVICE_PORT}:3003'
     depends_on:
       vehiculos-propietarios-db:
         condition: service_healthy
@@ -167,8 +165,6 @@ services:
         condition: service_started
     networks:
       - parras_network
-
-  # ─── API Gateway ──────────────────────────────────────────────
 
   kong:
     image: kong:3.9
@@ -183,8 +179,8 @@ services:
       KONG_ADMIN_ERROR_LOG: /dev/stderr
       KONG_ADMIN_LISTEN: '0.0.0.0:8001'
     ports:
-      - '9000:8000'
-      - '9001:8001'
+      - '${KONG_PROXY_PORT}:8000'
+      - '${KONG_ADMIN_PORT}:8001'
     volumes:
       - ./gateway:/kong/declarative
     depends_on:
