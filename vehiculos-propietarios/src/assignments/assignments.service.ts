@@ -48,6 +48,11 @@ export class AssignmentsService {
         `Propietario con id '${dto.userId}' no encontrado`,
       );
     }
+    if (!owner.active) {
+      throw new ConflictException(
+        `El propietario '${dto.userId}' está inactivo y no puede recibir asignaciones`,
+      );
+    }
 
     const validatedVehicles = new Map<string, { active: boolean }>();
     for (const vehicleId of dto.vehicleIds) {
@@ -203,6 +208,12 @@ export class AssignmentsService {
   ): Promise<AssignmentAuditLog[]> {
     return this.auditRepository.find({
       where: { userId, vehicleId },
+      order: { timestamp: 'DESC' },
+    });
+  }
+
+  getAllAuditTrail(): Promise<AssignmentAuditLog[]> {
+    return this.auditRepository.find({
       order: { timestamp: 'DESC' },
     });
   }

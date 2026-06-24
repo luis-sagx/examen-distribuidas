@@ -152,6 +152,19 @@ describe('AssignmentsService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('fails when the owner is inactive', async () => {
+    usersClientService.findUserById.mockResolvedValue({
+      id_person: 'user-1',
+      username: 'jdoe',
+      active: false,
+    });
+
+    await expect(
+      service.createAssignments({ userId: 'user-1', vehicleIds: ['vehicle-1'] }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(vehiclesClientService.findVehicleById).not.toHaveBeenCalled();
+  });
+
   it('fails when the vehicle service is unavailable', async () => {
     usersClientService.findUserById.mockResolvedValue({
       id_person: 'user-1',
@@ -537,5 +550,21 @@ describe('AssignmentsService', () => {
     await expect(service.getAuditTrail('user-1', 'vehicle-1')).resolves.toBe(
       logs,
     );
+  });
+
+  it('returns all audit logs ordered by timestamp', async () => {
+    const logs = [
+      {
+        id: 'log-2',
+        userId: 'user-1',
+        vehicleId: 'vehicle-2',
+        timestamp: new Date(),
+      },
+    ] as AssignmentAuditLog[];
+    jest.spyOn(auditRepository, 'find').mockResolvedValue(logs);
+    await expect(service.getAllAuditTrail()).resolves.toBe(logs);
+    expect(auditRepository.find).toHaveBeenCalledWith({
+      order: { timestamp: 'DESC' },
+    });
   });
 });

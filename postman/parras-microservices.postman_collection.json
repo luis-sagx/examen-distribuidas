@@ -341,54 +341,126 @@
       "name": "Vehiculos-Propietarios Service",
       "item": [
         {
-          "name": "Create/Reactivate Assignments",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"vehicleIds\": [\"{{vehicle_car_id}}\", \"{{vehicle_moto_id}}\"]\n}"
+          "name": "RF1 - Asignacion de Vehiculos a Propietarios",
+          "item": [
+            {
+              "name": "Create/Reactivate Assignments (happy path)",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"vehicleIds\": [\"{{vehicle_car_id}}\", \"{{vehicle_moto_id}}\"]\n}"
+                },
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments"] }
+              },
+              "description": "Asocia uno o varios vehículos a un propietario usando clave compuesta (userId, vehicleId). Si la fila ya existe en INACTIVE, la reactiva. Respuesta esperada: 201."
             },
-            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments"] }
-          },
-          "description": "RF1: asocia uno o varios vehículos a un propietario. Si el vehículo ya tiene una fila INACTIVE para ese mismo usuario, la reactiva. Falla con 404 si el usuario o vehículo no existe, 409 si el vehículo está inactivo o ya asignado activamente a otro usuario."
-        },
-        {
-          "name": "Get Fleet by Owner (RF3)",
-          "request": {
-            "method": "GET",
-            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/owner/{{user_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "owner", "{{user_id}}"] }
-          },
-          "description": "Devuelve las asignaciones ACTIVE del propietario, agregando tipo y clasificación desde el servicio vehicles."
-        },
-        {
-          "name": "Update Assignment Notes",
-          "request": {
-            "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"notes\": \"Vehículo asignado temporalmente para reparto\"\n}"
+            {
+              "name": "Create Assignment - usuario no existe (404)",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\",\n  \"vehicleIds\": [\"{{vehicle_car_id}}\"]\n}"
+                },
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments"] }
+              },
+              "description": "El servicio valida el propietario contra el microservicio users antes de crear la asignación. Respuesta esperada: 404."
             },
-            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_car_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_car_id}}"] }
-          },
-          "description": "404 si no existe la asignación, 409 si está INACTIVE."
+            {
+              "name": "Create Assignment - vehiculo no existe (404)",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"vehicleIds\": [\"00000000-0000-0000-0000-000000000000\"]\n}"
+                },
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments"] }
+              },
+              "description": "El servicio valida cada vehículo contra el microservicio vehicles. Respuesta esperada: 404."
+            },
+            {
+              "name": "Create Assignment - vehiculo ya asignado a otro propietario activo (409)",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"vehicleIds\": [\"{{vehicle_car_id}}\"]\n}"
+                },
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments"] }
+              },
+              "description": "RF1: 'Un vehículo solo puede estar asignado a un propietario activo a la vez'. Ejecutar este request DESPUÉS de que vehicle_car_id ya tenga una asignación ACTIVE (p. ej. con otro user_id) para comprobar el 409."
+            }
+          ]
         },
         {
-          "name": "Get Assignment Audit Log",
-          "request": {
-            "method": "GET",
-            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_car_id}}/audit", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_car_id}}", "audit"] }
-          },
-          "description": "Historial de AssignmentAuditLog (CREACION/MODIFICACION/ELIMINACION) ordenado por timestamp descendente."
+          "name": "RF2 - Trazabilidad (Auditoria)",
+          "item": [
+            {
+              "name": "Update Assignment Notes (genera MODIFICACION)",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notes\": \"Vehículo asignado temporalmente para reparto\"\n}"
+                },
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_car_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_car_id}}"] }
+              },
+              "description": "Respuesta esperada: 200. Debe generar un AssignmentAuditLog con action=MODIFICACION, previousData y newData."
+            },
+            {
+              "name": "Update Assignment - no existe (404)",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"notes\": \"x\"\n}" },
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/00000000-0000-0000-0000-000000000000", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "00000000-0000-0000-0000-000000000000"] }
+              },
+              "description": "Respuesta esperada: 404."
+            },
+            {
+              "name": "Delete Assignment (Soft Delete, genera ELIMINACION)",
+              "request": {
+                "method": "DELETE",
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_moto_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_moto_id}}"] }
+              },
+              "description": "Marca status=INACTIVE (no borra la fila). Respuesta esperada: 200. Debe generar un AssignmentAuditLog con action=ELIMINACION."
+            },
+            {
+              "name": "Delete Assignment - ya inactiva (409)",
+              "request": {
+                "method": "DELETE",
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_moto_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_moto_id}}"] }
+              },
+              "description": "Ejecutar este request justo después del anterior (la misma asignación, ya INACTIVE). Respuesta esperada: 409."
+            },
+            {
+              "name": "Get Assignment Audit Log",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_car_id}}/audit", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_car_id}}", "audit"] }
+              },
+              "description": "Historial de AssignmentAuditLog (CREACION/MODIFICACION/ELIMINACION) para la clave compuesta, ordenado por timestamp descendente. Cada entrada debe incluir id, userId, vehicleId, action, timestamp, previousData, newData."
+            }
+          ]
         },
         {
-          "name": "Delete Assignment (Soft Delete)",
-          "request": {
-            "method": "DELETE",
-            "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_moto_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_moto_id}}"] }
-          },
-          "description": "Marca status = INACTIVE. 404 si no existe, 409 si ya está INACTIVE."
+          "name": "RF3 - Consulta de Flota por Propietario",
+          "item": [
+            {
+              "name": "Get Fleet by Owner",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{base_url}}/vehiculos-propietarios/assignments/owner/{{user_id}}", "host": ["{{base_url}}"], "path": ["vehiculos-propietarios", "assignments", "owner", "{{user_id}}"] }
+              },
+              "description": "Dado el ID de un propietario, retorna sus vehículos ACTIVE agregando tipo y clasificación (categoría de energía) consultados al microservicio vehicles."
+            }
+          ]
         }
       ]
     }

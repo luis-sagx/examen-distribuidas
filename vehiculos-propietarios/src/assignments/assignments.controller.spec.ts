@@ -17,6 +17,7 @@ describe('AssignmentsController', () => {
             updateAssignment: jest.fn(),
             deleteAssignment: jest.fn(),
             getFleetByOwner: jest.fn(),
+            getAllAuditTrail: jest.fn(),
             getAuditTrail: jest.fn(),
           },
         },
@@ -36,6 +37,11 @@ describe('AssignmentsController', () => {
   it('delegates getFleet', async () => {
     await controller.getFleet('user-1');
     expect(service.getFleetByOwner).toHaveBeenCalledWith('user-1');
+  });
+
+  it('delegates getAllAudit', async () => {
+    await controller.getAllAudit();
+    expect(service.getAllAuditTrail).toHaveBeenCalled();
   });
 
   it('delegates update', async () => {

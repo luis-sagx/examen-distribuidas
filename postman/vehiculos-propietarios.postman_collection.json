@@ -1,0 +1,293 @@
+{
+  "info": {
+    "name": "Vehiculos Propietarios",
+    "description": "Colección Postman para probar el microservicio vehiculos-propietarios y sus prerequisitos mínimos. Incluye requests auxiliares para listar usuarios, crear/listar vehículos y luego crear, modificar, eliminar y auditar asignaciones.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:9000" },
+    { "key": "users_direct_url", "value": "http://localhost:8000" },
+    { "key": "vehicles_direct_url", "value": "http://localhost:3000" },
+    { "key": "assignments_direct_url", "value": "http://localhost:3003" },
+    { "key": "user_id", "value": "6100b0a7-c966-4d14-aff4-eca51a8884b2" },
+    { "key": "vehicle_id", "value": "be1c4220-2446-42df-908d-6e228d442b87" },
+    { "key": "assignment_notes", "value": "Vehiculo asignado para pruebas en Postman" },
+    { "key": "test_plate", "value": "POS-1234" }
+  ],
+  "item": [
+    {
+      "name": "0. Health Checks",
+      "item": [
+        {
+          "name": "Assignments Health via Kong",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/vehiculos-propietarios/health",
+              "host": ["{{base_url}}"],
+              "path": ["vehiculos-propietarios", "health"]
+            }
+          }
+        },
+        {
+          "name": "Assignments Health Direct",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{assignments_direct_url}}/health",
+              "host": ["{{assignments_direct_url}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Datos Base",
+      "item": [
+        {
+          "name": "List Users Direct",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{users_direct_url}}/users",
+              "host": ["{{users_direct_url}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "Get User Direct",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{users_direct_url}}/users/{{user_id}}",
+              "host": ["{{users_direct_url}}"],
+              "path": ["users", "{{user_id}}"]
+            }
+          }
+        },
+        {
+          "name": "List Vehicles Direct",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{vehicles_direct_url}}/vehicles",
+              "host": ["{{vehicles_direct_url}}"],
+              "path": ["vehicles"]
+            }
+          }
+        },
+        {
+          "name": "Create Test Vehicle Direct",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.id) pm.collectionVariables.set('vehicle_id', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"car\",\n  \"datos\": {\n    \"plate\": \"{{test_plate}}\",\n    \"brand\": \"Toyota\",\n    \"model\": \"Corolla\",\n    \"color\": \"Blanco\",\n    \"year\": 2022,\n    \"clasification\": \"GASOLINE\",\n    \"numberOfDoors\": 4,\n    \"trunkCapacity\": 470\n  }\n}"
+            },
+            "url": {
+              "raw": "{{vehicles_direct_url}}/vehicles",
+              "host": ["{{vehicles_direct_url}}"],
+              "path": ["vehicles"]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicle Direct",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{vehicles_direct_url}}/vehicles/{{vehicle_id}}",
+              "host": ["{{vehicles_direct_url}}"],
+              "path": ["vehicles", "{{vehicle_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Assignments Direct",
+      "item": [
+        {
+          "name": "Create Assignment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"vehicleIds\": [\"{{vehicle_id}}\"]\n}"
+            },
+            "url": {
+              "raw": "{{assignments_direct_url}}/assignments",
+              "host": ["{{assignments_direct_url}}"],
+              "path": ["assignments"]
+            }
+          }
+        },
+        {
+          "name": "Get Fleet By Owner",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{assignments_direct_url}}/assignments/owner/{{user_id}}",
+              "host": ["{{assignments_direct_url}}"],
+              "path": ["assignments", "owner", "{{user_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Assignment Notes",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"{{assignment_notes}}\"\n}"
+            },
+            "url": {
+              "raw": "{{assignments_direct_url}}/assignments/{{user_id}}/{{vehicle_id}}",
+              "host": ["{{assignments_direct_url}}"],
+              "path": ["assignments", "{{user_id}}", "{{vehicle_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Audit Trail",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{assignments_direct_url}}/assignments/{{user_id}}/{{vehicle_id}}/audit",
+              "host": ["{{assignments_direct_url}}"],
+              "path": ["assignments", "{{user_id}}", "{{vehicle_id}}", "audit"]
+            }
+          }
+        },
+        {
+          "name": "Delete Assignment",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{assignments_direct_url}}/assignments/{{user_id}}/{{vehicle_id}}",
+              "host": ["{{assignments_direct_url}}"],
+              "path": ["assignments", "{{user_id}}", "{{vehicle_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Recreate Assignment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"vehicleIds\": [\"{{vehicle_id}}\"]\n}"
+            },
+            "url": {
+              "raw": "{{assignments_direct_url}}/assignments",
+              "host": ["{{assignments_direct_url}}"],
+              "path": ["assignments"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Assignments Via Kong",
+      "item": [
+        {
+          "name": "Create Assignment via Kong",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"vehicleIds\": [\"{{vehicle_id}}\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/vehiculos-propietarios/assignments",
+              "host": ["{{base_url}}"],
+              "path": ["vehiculos-propietarios", "assignments"]
+            }
+          }
+        },
+        {
+          "name": "Get Fleet By Owner via Kong",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/vehiculos-propietarios/assignments/owner/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["vehiculos-propietarios", "assignments", "owner", "{{user_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Assignment Notes via Kong",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"{{assignment_notes}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Audit Trail via Kong",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_id}}/audit",
+              "host": ["{{base_url}}"],
+              "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_id}}", "audit"]
+            }
+          }
+        },
+        {
+          "name": "Delete Assignment via Kong",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/vehiculos-propietarios/assignments/{{user_id}}/{{vehicle_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["vehiculos-propietarios", "assignments", "{{user_id}}", "{{vehicle_id}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -31,8 +31,11 @@ describe('DTOs', () => {
   describe('CreateAssignmentDto', () => {
     it('passes validation with valid data', async () => {
       const dto = Object.assign(new CreateAssignmentDto(), {
-        userId: 'user-1',
-        vehicleIds: ['vehicle-1', 'vehicle-2'],
+        userId: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+        vehicleIds: [
+          '8f14e45f-ceea-4ce4-9d3f-2dca3d6c8e1e',
+          '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed',
+        ],
       });
       const errors = await validate(dto);
       expect(errors).toHaveLength(0);
