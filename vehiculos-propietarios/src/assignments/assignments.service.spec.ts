@@ -304,6 +304,24 @@ describe('AssignmentsService', () => {
     expect(eventEmitter.emit).toHaveBeenCalled();
   });
 
+  it('keeps existing notes when dto.notes is omitted', async () => {
+    const existing = {
+      userId: 'user-1',
+      vehicleId: 'vehicle-1',
+      status: AssignmentStatus.ACTIVE,
+      notes: 'keep me',
+      createdAt: new Date('2026-01-01'),
+      updatedAt: new Date('2026-01-01'),
+    };
+    jest.spyOn(assignmentRepository, 'findOne').mockResolvedValue(existing);
+    jest
+      .spyOn(assignmentRepository, 'save')
+      .mockImplementation(async (entity) => entity as VehicleAssignment);
+
+    const result = await service.updateAssignment('user-1', 'vehicle-1', {});
+    expect(result.notes).toBe('keep me');
+  });
+
   it('fails to update when the assignment does not exist', async () => {
     jest.spyOn(assignmentRepository, 'findOne').mockResolvedValue(null);
 
@@ -443,6 +461,67 @@ describe('AssignmentsService', () => {
         assignedAt: new Date('2026-02-01'),
       },
     ]);
+  });
+
+  it('throws ConflictException when the same user-vehicle pair already has an ACTIVE assignment', async () => {
+    usersClientService.findUserById.mockResolvedValue({
+      id_person: 'user-1',
+      username: 'jdoe',
+      active: true,
+    });
+    vehiclesClientService.findVehicleById.mockResolvedValue({
+      id: 'vehicle-1',
+      plate: 'ABC-1234',
+      active: true,
+      tipo: 'car',
+      clasification: 'ELECTRIC',
+    });
+    fakeManager.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        userId: 'user-1',
+        vehicleId: 'vehicle-1',
+        status: AssignmentStatus.ACTIVE,
+        notes: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+    await expect(
+      service.createAssignments({ userId: 'user-1', vehicleIds: ['vehicle-1'] }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('skips vehicles that return null in getFleetByOwner without failing the query', async () => {
+    jest.spyOn(assignmentRepository, 'find').mockResolvedValue([
+      {
+        userId: 'user-1',
+        vehicleId: 'vehicle-1',
+        status: AssignmentStatus.ACTIVE,
+        notes: null,
+        createdAt: new Date('2026-02-01'),
+        updatedAt: new Date('2026-02-01'),
+      },
+    ]);
+    vehiclesClientService.findVehicleById.mockResolvedValue(null);
+
+    await expect(service.getFleetByOwner('user-1')).resolves.toEqual([]);
+  });
+
+  it('warns and skips when vehicle enrichment throws a non-Error value', async () => {
+    jest.spyOn(assignmentRepository, 'find').mockResolvedValue([
+      {
+        userId: 'user-1',
+        vehicleId: 'vehicle-1',
+        status: AssignmentStatus.ACTIVE,
+        notes: null,
+        createdAt: new Date('2026-02-01'),
+        updatedAt: new Date('2026-02-01'),
+      },
+    ]);
+    vehiclesClientService.findVehicleById.mockRejectedValue('unexpected string');
+
+    await expect(service.getFleetByOwner('user-1')).resolves.toEqual([]);
   });
 
   it('returns the audit trail ordered by timestamp', async () => {
