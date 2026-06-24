@@ -110,6 +110,7 @@ services:
       DB_CONTRASENA: ${VEHICLES_SERVICE_DB_PASSWORD}
       DB_NOMBRE: ${VEHICLES_SERVICE_DB_NAME}
       PORT: ${VEHICLES_SERVICE_PORT}
+      ASSIGNMENTS_SERVICE_URL: http://vehiculos-propietarios:3003
     ports:
       - '${VEHICLES_SERVICE_PORT}:3000'
     depends_on:

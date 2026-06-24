@@ -218,6 +218,20 @@ export class AssignmentsService {
     });
   }
 
+  async hasActiveAssignmentForVehicle(vehicleId: string): Promise<boolean> {
+    const count = await this.assignmentRepository.count({
+      where: { vehicleId, status: AssignmentStatus.ACTIVE },
+    });
+    return count > 0;
+  }
+
+  async hasActiveAssignmentForUser(userId: string): Promise<boolean> {
+    const count = await this.assignmentRepository.count({
+      where: { userId, status: AssignmentStatus.ACTIVE },
+    });
+    return count > 0;
+  }
+
   private async findActiveOrThrow(
     userId: string,
     vehicleId: string,

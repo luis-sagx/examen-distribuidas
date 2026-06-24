@@ -80,6 +80,24 @@ export class AssignmentsController {
     return this.assignmentsService.getFleetByOwner(userId);
   }
 
+  @Get('vehicle/:vehicleId/has-active')
+  @ApiOperation({ summary: 'Verifica si un vehículo tiene alguna asignación activa' })
+  @ApiParam({ name: 'vehicleId', description: 'ID del vehículo' })
+  @ApiOkResponse({ description: '{ hasActive: boolean }' })
+  async vehicleHasActive(@Param('vehicleId') vehicleId: string) {
+    const hasActive = await this.assignmentsService.hasActiveAssignmentForVehicle(vehicleId);
+    return { hasActive };
+  }
+
+  @Get('user/:userId/has-active')
+  @ApiOperation({ summary: 'Verifica si un usuario tiene alguna asignación activa' })
+  @ApiParam({ name: 'userId', description: 'ID del usuario' })
+  @ApiOkResponse({ description: '{ hasActive: boolean }' })
+  async userHasActive(@Param('userId') userId: string) {
+    const hasActive = await this.assignmentsService.hasActiveAssignmentForUser(userId);
+    return { hasActive };
+  }
+
   @Get('audit')
   @ApiOperation({ summary: 'Lista el historial completo de auditoría (RF2)' })
   @ApiOkResponse({

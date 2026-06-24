@@ -1,8 +1,10 @@
 from uuid import UUID
 
+import httpx
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.dto.user import UserUpdate
 from app.entities.user import User
 from app.repositories import role_repository, user_repository
@@ -37,6 +39,25 @@ def update_user(db: Session, user_id: UUID, data: UserUpdate) -> User:
 
 def deactivate_user(db: Session, user_id: UUID) -> User:
     user = get_user(db, user_id)
+
+    try:
+        response = httpx.get(
+            f"{settings.assignments_service_url}/assignments/user/{user_id}/has-active",
+            timeout=5.0,
+        )
+        if response.status_code == 200 and response.json().get("hasActive"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"El usuario '{user_id}' tiene vehículos asignados activos y no puede desactivarse",
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="El servicio de asignaciones no está disponible",
+        )
+
     user.active = False
     db.commit()
     db.refresh(user)

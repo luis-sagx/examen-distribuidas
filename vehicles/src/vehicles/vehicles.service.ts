@@ -9,6 +9,7 @@ import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
 import { Vehicle } from './entities/vehicle.entity';
 import { FactoryVehiculos } from './factory/factory-vehicle';
+import { AssignmentsClientService } from './external/assignments-client.service';
 
 
 @Injectable()
@@ -16,6 +17,7 @@ export class VehiclesService {
   constructor(
     @InjectRepository(Vehicle)
     private repositoryVehicle: Repository<Vehicle>,
+    private readonly assignmentsClient: AssignmentsClientService,
   ) {}
 
   async create(createVehicleDto: CreateVehicleDto): Promise<Vehicle> {
@@ -77,6 +79,12 @@ export class VehiclesService {
     const vehicle = await this.findOne(id);
     if (!vehicle.active) {
       throw new ConflictException(`El vehículo ya está inactivo`);
+    }
+    const isAssigned = await this.assignmentsClient.vehicleHasActiveAssignment(id);
+    if (isAssigned) {
+      throw new ConflictException(
+        `El vehículo '${id}' está asignado a un propietario activo y no puede desactivarse`,
+      );
     }
     vehicle.active = false;
     await this.repositoryVehicle.save(vehicle);
